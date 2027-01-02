@@ -1,19 +1,29 @@
 const express = require('express');
+const sequelize = require('./config/database');
 
-const app = express();
+const User = require('./models/user');
+const Bus = require('./models/bus');
+const Booking = require('./models/booking');
+const Payment = require('./models/payment');
 
-// Middleware
-app.use(express.json());
-
-// Import routes
 const userRoutes = require('./routes/userRoutes');
 const busRoutes = require('./routes/busRoutes');
 
-// Use routes
+const app = express();
+
+app.use(express.json());
+
 app.use('/users', userRoutes);
 app.use('/buses', busRoutes);
 
-// Start server
-app.listen(3000, () => {
-    console.log('Server running on port 3000');
-});
+sequelize.sync({ force: false })
+    .then(() => {
+        console.log('Database connected and tables created');
+
+        app.listen(3000, () => {
+            console.log('Server running on port 3000');
+        });
+    })
+    .catch((error) => {
+        console.log('Database connection failed:', error);
+    });

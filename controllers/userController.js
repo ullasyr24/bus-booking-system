@@ -1,37 +1,38 @@
-const db = require('../config/database');
+const User = require('../models/user');
 
-// POST - Add a new user
-exports.addUser = (req, res) => {
+// POST - Add user
+exports.addUser = async (req, res) => {
+    try {
+        const { name, email, password } = req.body;
 
-    const { name, email } = req.body;
-
-    const sql = 'INSERT INTO users (name, email) VALUES (?, ?)';
-
-    db.query(sql, [name, email], (err, result) => {
-
-        if (err) {
-            return res.status(500).json({ error: err.message });
-        }
+        const user = await User.create({
+            name,
+            email,
+            password
+        });
 
         res.status(201).json({
             message: 'User added successfully',
-            userId: result.insertId
+            user
         });
-    });
+
+    } catch (error) {
+        res.status(500).json({
+            message: error.message
+        });
+    }
 };
 
+// GET - Fetch all users
+exports.getUsers = async (req, res) => {
+    try {
+        const users = await User.findAll();
 
-// GET - Retrieve all users
-exports.getUsers = (req, res) => {
+        res.status(200).json(users);
 
-    const sql = 'SELECT * FROM users';
-
-    db.query(sql, (err, result) => {
-
-        if (err) {
-            return res.status(500).json({ error: err.message });
-        }
-
-        res.status(200).json(result);
-    });
+    } catch (error) {
+        res.status(500).json({
+            message: error.message
+        });
+    }
 };

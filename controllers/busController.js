@@ -1,45 +1,51 @@
-const db = require('../config/database');
+const Bus = require('../models/bus');
+const { Op } = require('sequelize');
 
-// POST - Add a new bus
-exports.addBus = (req, res) => {
+// POST - Add bus
+exports.addBus = async (req, res) => {
+    try {
+        const {
+            busNumber,
+            totalSeats,
+            availableSeats
+        } = req.body;
 
-    const { busNumber, totalSeats, availableSeats } = req.body;
-
-    const sql = `
-        INSERT INTO buses (busNumber, totalSeats, availableSeats)
-        VALUES (?, ?, ?)
-    `;
-
-    db.query(sql, [busNumber, totalSeats, availableSeats], (err, result) => {
-
-        if (err) {
-            return res.status(500).json({ error: err.message });
-        }
+        const bus = await Bus.create({
+            busNumber,
+            totalSeats,
+            availableSeats
+        });
 
         res.status(201).json({
             message: 'Bus added successfully',
-            busId: result.insertId
+            bus
         });
-    });
+
+    } catch (error) {
+        res.status(500).json({
+            message: error.message
+        });
+    }
 };
 
+// GET - Available buses
+exports.getAvailableBuses = async (req, res) => {
+    try {
+        const seats = Number(req.params.seats);
 
-// GET - Retrieve buses based on available seats
-exports.getAvailableBuses = (req, res) => {
+        const buses = await Bus.findAll({
+            where: {
+                availableSeats: {
+                    [Op.gte]: seats
+                }
+            }
+        });
 
-    const seats = Number(req.params.seats);
+        res.status(200).json(buses);
 
-    const sql = `
-        SELECT * FROM buses
-        WHERE availableSeats > ?
-    `;
-
-    db.query(sql, [seats], (err, result) => {
-
-        if (err) {
-            return res.status(500).json({ error: err.message });
-        }
-
-        res.status(200).json(result);
-    });
+    } catch (error) {
+        res.status(500).json({
+            message: error.message
+        });
+    }
 };
